@@ -1274,10 +1274,7 @@
 
   function connectPresence() {
     clearTimeout(presenceReconnectTimer);
-    if (presenceSocket) {
-      presenceSocket.onclose = null;
-      presenceSocket.close();
-    }
+    if (presenceSocket) presenceSocket.close();
     const creator = currentCreator();
     const name = creator ? creator.name : "Someone";
     const color = presenceColorFor(state.creatorId);
@@ -1310,7 +1307,10 @@
     });
 
     socket.addEventListener("close", () => {
-      if (presenceSocket === socket) presenceSocket = null;
+      // WHY: a socket we replaced (role switch) also fires close; reconnecting
+      // for it would loop forever, one GET /api/presence every 3s.
+      if (presenceSocket !== socket) return;
+      presenceSocket = null;
       presenceReconnectTimer = setTimeout(connectPresence, 3000);
     });
 
